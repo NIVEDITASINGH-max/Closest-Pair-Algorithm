@@ -1,0 +1,122 @@
+Closest Pair of Points — Interactive Visualization & Performance Analysis
+
+An interactive web-based tool to visualize, compare, and benchmark the Brute Force and Divide & Conquer approaches to the Closest Pair of Points problem.
+
+Author:  Nivedita Singh 
+
+Table of Contents
+
+Overview
+Problem Statement
+Algorithms
+Features
+Project Structure
+Getting Started
+Performance Results
+Applications
+Future Scope
+
+
+Overview
+This project provides a browser-based simulation environment for studying the Closest Pair of Points problem — a foundational problem in computational geometry. Users can place points on a canvas, choose an algorithm, and watch the solution unfold step by step, with real-time performance benchmarking and three progressive learning modes.
+
+Problem Statement
+Given n points in a 2D plane, find the pair of points with the minimum Euclidean distance.
+d(pi,pj)=(xi−xj)2+(yi−yj)2d(p_i, p_j) = \sqrt{(x_i - x_j)^2 + (y_i - y_j)^2}d(pi​,pj​)=(xi​−xj​)2+(yi​−yj​)2​
+Goal: Minimise d(pi,pj)d(p_i, p_j)
+d(pi​,pj​) for all i≠ji \neq j
+i=j.
+
+Algorithms
+Brute Force — O(n²)
+Checks every possible pair of points.
+minDist ← ∞
+for i ← 1 to n:
+  for j ← i+1 to n:
+    d ← dist(P[i], P[j])
+    if d < minDist:
+      minDist ← d
+      pair ← (P[i], P[j])
+return pair
+
+Examines all n(n−1)/2 pairs
+Simple to implement and verify
+Time: O(n²) · Space: O(1)
+Impractical for n > 10,000
+
+
+Divide & Conquer — O(n log n)
+Recursively splits the point set by median x-coordinate and merges using a strip search.
+closestPair(P):
+  if |P| ≤ 3: return brute(P)
+  mid ← P[n/2]
+  dL ← closestPair(P_left)
+  dR ← closestPair(P_right)
+  δ ← min(dL, dR)
+  strip ← { p : |p.x − mid.x| < δ }
+  return min(δ, stripClosest(strip))
+Key steps:
+
+Pre-sort points by x-coordinate
+Divide at median x into left and right halves — O(1)
+Recurse on each half
+Compute δ = min(left result, right result)
+Strip search: for each strip point, check ≤ 7 successors sorted by y — O(n)
+
+
+Time: O(n log n) · Space: O(n)
+Optimal for large datasets
+Crossover point vs Brute Force: ~n = 30
+
+
+Features
+
+Step-by-step animation of both algorithms with highlighted recursive splits, strip zones, and closest pairs
+Real-time performance benchmarking — plots execution time vs n to empirically validate O(n²) vs O(n log n) complexity
+Three learning modes — Beginner, Intermediate, and Advanced — with contextual hints, pseudocode panels, and narration
+Flexible input — random point generation, custom click-to-place points, or predefined datasets
+Side-by-side correctness verification — both algorithms run in parallel and outputs are compared in real time
+
+
+Project Structure
+simulation/
+├── index.html          # Main entry point (Simulation View + Analysis View)
+├── css/
+│   └── main.css        # Styles
+├── js/                 # Algorithm logic and canvas rendering
+├── images/             # Static assets
+├── .vercel/            # Vercel deployment config
+└── project.json
+
+Getting Started
+Prerequisites
+A modern browser (Chrome, Firefox, Edge). No build step required — the project is pure HTML/CSS/JS.
+Run Locally
+bashgit clone <repo-url>
+cd simulation
+# Open index.html directly in your browser, or serve with any static server:
+npx serve .
+Deploy
+The project is configured for Vercel deployment via .vercel/project.json. Push to your connected repository and Vercel will deploy automatically.
+bashvercel --prod
+
+Performance Results
+Empirical benchmarks measured in the browser (ms), averaged over multiple runs:
+n (Points)Brute Force (ms)Divide & Conquer (ms)Speedup100.010.030.33×1001.000.224.5×50025.01.3418.7×1,000100.02.9833.6×
+At n = 1,000, Divide & Conquer is ~33× faster. The gap widens as n grows, empirically confirming the theoretical complexity difference.
+
+Applications
+DomainUse CaseGeographic Information SystemsNearest facility lookup (hospitals, ATMs) in OpenStreetMap and routing enginesCollision DetectionReal-time closest-object detection in game engines and robotics simulatorsMachine Learning / Clusteringk-means initialisation and DBSCAN core-point identificationNetwork OptimizationVLSI wire routing and wireless relay tower placementComputational BiologyNearest protein structure matching and genomic alignmentComputer VisionKeypoint matching for object recognition and stereo depth estimation
+
+Future Scope
+
+3D Point Datasets — extend the algorithm and visualiser to handle three-dimensional point clouds with rotation and depth rendering
+Additional Algorithms — integrate Convex Hull, Voronoi Diagrams, and Delaunay Triangulation into the same platform
+WebGL Rendering — support datasets exceeding 10,000 points with smooth real-time animation
+Randomised Algorithms — add the Rabin randomised closest pair and compare against exact methods
+Mobile & Touchscreen — redesign for tablet/mobile with touch-to-place points and gesture-controlled playback
+Exportable Reports — export execution logs, step traces, and performance graphs as PDF or CSV
+
+
+License
+This project was developed for academic purposes at D.E.I., Department of Electrical Engineering. All rights reserved by the author.

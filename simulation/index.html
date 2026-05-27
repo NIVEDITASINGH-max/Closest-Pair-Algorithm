@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Closest Pair: Divide & Conquer Analysis</title>
+
+    <link rel="stylesheet" href="css/main.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+    <div class="main-container">
+
+        <!-- ========== SIMULATION VIEW (Page 1) ========== -->
+        <div id="simulationView" class="simulation-view">
+            <!-- CONFIGURATION & DATA PANEL -->
+            <section class="config-panel" style="position: relative;">
+                <div class="controls-row">
+                    <!-- Random Input -->
+                    <label for="pointCount">Enter no. of points:</label>
+                    <div id="randomInput" class="input-wrapper">
+                        <input type="text" id="pointCount" placeholder="e.g. 10" value="10">
+                    </div>
+
+                    <!-- Mode Selection -->
+                    <label for="inputMode">Mode:</label>
+                    <select id="inputMode" class="mode-select">
+                        <option value="random">Random</option>
+                        <option value="manual">Manual</option>
+                    </select>
+
+                    <!-- mode select stays -->
+
+                    <!-- Action Buttons -->
+                    <button id="btnLoad" class="btn btn-primary">Load</button>
+                    <button id="btnReset" class="btn btn-secondary">Reset</button>
+                    <button id="btnPractice" class="btn btn-secondary">Practice Mode</button>
+
+                    <!-- Advanced Button Pushed to Right -->
+                    <button id="btnShowAdvanced" class="btn btn-primary" style="margin-left: auto;">
+                        Comparison with Brute-Force approach
+                    </button>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="coordinates-row">
+                    <h3>Generated Coordinates:</h3>
+                    <div id="coordinateList" class="coordinate-box">
+                        <span id="coordPlaceholder" class="placeholder">Points will appear here after
+                            generation...</span>
+                        <span id="coordResult" style="color: #000;"></span>
+                        <div id="manualInput" class="input-wrapper hidden" style="width: 100%;">
+                            <input type="text" id="manualPoints" placeholder="e.g: 10,20 30,40 50,60"
+                                style="width: 100%; background: transparent; border: none; color: #000; font-family: inherit;">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MAIN LAYOUT: Split between Viz and Right Controls -->
+            <div class="content-split">
+
+                <!-- VISUALIZATION -->
+                <div class="viz-container">
+                    <div class="canvas-frame">
+                        <canvas id="mainCanvas"></canvas>
+                    </div>
+                    <div class="stats-bar">
+                        <span>Min Distance: <b id="currentMinVal">-</b></span>
+                        <span>Comparisons: <b id="compCount">-</b></span>
+                        <button id="btnDynamicParams" class="btn-sm">Runtime Metrics</button>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: Controls & Logs -->
+                <aside class="right-panel">
+                    <div class="nav-controls">
+                        <button id="btnPrev" class="btn btn-nav">&larr; Previous</button>
+                        <div class="dropdown-container">
+                            <button id="btnAuto" class="btn btn-nav">Auto Play &#9662;</button>
+                            <div id="speedDropdown" class="dropdown-menu hidden">
+                                <div class="dropdown-item" data-speed="1500">Slow</div>
+                                <div class="dropdown-item" data-speed="800">Normal</div>
+                                <div class="dropdown-item" data-speed="200">Fast</div>
+                            </div>
+                        </div>
+                        <button id="btnNext" class="btn btn-nav">Next &rarr;</button>
+                    </div>
+
+                    <div class="step-log-container">
+                        <div class="log-header">
+                            <h3>STEPS</h3>
+                            <span class="step-info">Steps: <b id="stepCounter">0/0</b></span>
+                        </div>
+                        <div id="logContainer" class="log-list">
+                            <div class="log-entry system">Ready. Generate points to begin.</div>
+                        </div>
+                    </div>
+
+                    <div class="legend">
+                        <h4>Legend</h4>
+                        <div class="legend-items">
+                            <div class="legend-item">
+                                <span class="dot" style="background:#2563eb"></span> Division Line
+                            </div>
+                            <div class="legend-item">
+                                <span class="dot" style="background:#f59e0b"></span> Review Pair
+                            </div>
+                            <div class="legend-item">
+                                <span class="dot" style="background:#16a34a"></span> Best Pair
+                            </div>
+                        </div>
+                    </div>
+
+                </aside>
+
+            </div>
+        </div>
+
+        <!-- ========== COMPARISON VIEW (Page 2) ========== -->
+        <div id="comparisonView" class="comparison-view">
+            <div class="comparison-container">
+                <!-- 1. INPUTS -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h2>Configuration</h2>
+                        <button id="btnGoBack" class="btn btn-sm" style="background: #2563eb; color: #fff;">Go
+                            Back</button>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="inputN">Input Size (N):</label>
+                        <input type="number" id="inputN" value="1000" min="10" max="10000" placeholder="e.g. 1000">
+                        <small style="color: #64748b;">Try different values of N (Max 10000)</small>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="inputType">Points Distribution:</label>
+                        <select id="inputType">
+                            <option value="random">Random Uniform</option>
+                            <option value="worst">Worst Case (Collinear)</option>
+                            <option value="best">Best Case (Clusters)</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 8px;">
+                        <button id="btnRunComparison" class="btn btn-primary" style="flex: 1;">Run Analysis</button>
+                        <button id="btnResetComparison" class="btn btn-secondary" style="flex: 1;">Reset</button>
+                    </div>
+                    <div id="statusMsg" style="text-align: center; color: #64748b; font-size: 0.8rem; height: 20px;">
+                    </div>
+                </div>
+
+                <!-- 2. BRUTE FORCE RESULTS -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h2>Brute Force (O(N²))</h2>
+                    </div>
+
+                    <div class="result-box">
+                        <div class="metric-row">
+                            <span>Execution Time:</span>
+                            <span id="bfTime" class="metric-val">-</span>
+                        </div>
+                        <div class="metric-row">
+                            <span>Comparisons:</span>
+                            <span id="bfComps" class="metric-val">-</span>
+                        </div>
+                        <div class="metric-row">
+                            <span>Min Distance:</span>
+                            <span id="bfDist" class="metric-val">-</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 style="font-size: 0.85rem; margin-bottom: 5px;">Complexity Visualization</h4>
+                        <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 5px;">Relative Time taken:</div>
+                        <div class="bar-container">
+                            <div id="bfBar" class="bar-fill bf-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Observation - shown after running -->
+                    <div id="bfObservation" class="observation-box bf-obs">
+                        <strong>Observation:</strong>
+                        <ul style="margin: 5px 0 0 15px; padding: 0;">
+                            <li>Checks every single pair.</li>
+                            <li>Total pairs = N × (N - 1) / 2</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 3. DIVIDE & CONQUER RESULTS -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h2>Divide & Conquer (O(N log N))</h2>
+                    </div>
+
+                    <div class="result-box">
+                        <div class="metric-row">
+                            <span>Execution Time:</span>
+                            <span id="dcTime" class="metric-val">-</span>
+                        </div>
+                        <div class="metric-row">
+                            <span>Comparisons:</span>
+                            <span id="dcComps" class="metric-val">-</span>
+                        </div>
+                        <div class="metric-row">
+                            <span>Min Distance:</span>
+                            <span id="dcDist" class="metric-val">-</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 style="font-size: 0.85rem; margin-bottom: 5px;">Complexity Visualization</h4>
+                        <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 5px;">Relative Time taken:</div>
+                        <div class="bar-container">
+                            <div id="dcBar" class="bar-fill dc-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Observation - shown after running -->
+                    <div id="dcObservation" class="observation-box dc-obs">
+                        <strong>Observation:</strong>
+                        <ul style="margin: 5px 0 0 15px; padding: 0;">
+                            <li>Significantly fewer comparisons using spatial partitioning.</li>
+                            <li><strong>Computational speedup:</strong> <span id="effGain"
+                                    style="font-weight: bold;">-</span>x</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== PRACTICE VIEW (Page 3) ========== -->
+        <div id="practiceView" class="practice-view">
+            <div class="practice-shell">
+                <div class="practice-header">
+                    <div class="header-titles">
+                        <h2>Choose Your Level</h2>
+                        <p>Start beginner if you're new to the algorithm.</p>
+                    </div>
+                    <button id="btnPracticeGoBack" class="btn btn-sm btn-success practice-back-btn">Go Back</button>
+                </div>
+
+                <div class="practice-divider"></div>
+
+                <div class="practice-timeline" aria-label="Practice progression">
+                    <div class="timeline-item">
+                        <span class="timeline-dot dot-beginner"></span>
+                        <span>Partitioning</span>
+                    </div>
+                    <div class="timeline-separator"></div>
+                    <div class="timeline-item">
+                        <span class="timeline-dot dot-intermediate"></span>
+                        <span>Conquer</span>
+                    </div>
+                    <div class="timeline-separator"></div>
+                    <div class="timeline-item">
+                        <span class="timeline-dot dot-advanced"></span>
+                        <span>Strip Merge</span>
+                    </div>
+                </div>
+
+                <div class="practice-container">
+                    <!-- Level 1 -->
+                    <article class="practice-card card-beginner">
+                        <div class="card-top">
+                            <span class="level-badge badge-beginner">BEGINNER</span>
+                            <span class="level-info">Level 1</span>
+                        </div>
+                        <h3>Distance Understanding</h3>
+                        <p class="card-desc">Understand what the closest pair problem is. You'll use only brute force
+                            distance comparisons.</p>
+
+                        <div class="practice-task-box">
+                            <strong>Restrictions:</strong>
+                            <ul style="margin: 0 0 0 15px; padding: 0;">
+                                <li>5 fixed points.</li>
+                                <li>No divide and conquer.</li>
+                                <li>No strip optimization.</li>
+                            </ul>
+                        </div>
+
+                        <div class="card-tags">
+                            <span class="tag">&radic; Distance Formula</span>
+                            <span class="tag">&radic; Minimum update</span>
+                            <span class="tag">&radic; Pair comparison</span>
+                        </div>
+
+                        <button id="btnStartBeginner" class="btn btn-practice">Start Beginner &rarr;</button>
+                    </article>
+
+                    <!-- Level 2 -->
+                    <article class="practice-card card-intermediate">
+                        <div class="card-top">
+                            <span class="level-badge badge-intermediate">INTERMEDIATE</span>
+                            <span class="level-info">Level 2</span>
+                        </div>
+                        <h3>Divide Concept</h3>
+                        <p class="card-desc">Practice the Divide & Conquer phases without the complexity of the strip.
+                            Focus
+                            on sorting by X, dividing the region, and solving the halves.</p>
+
+                        <div class="practice-task-box">
+                            <strong>Restrictions:</strong>
+                            <ul style="margin: 0 0 0 15px; padding: 0;">
+                                <li>7 fixed points.</li>
+                                <li>Only show division lines and left/right recursion.</li>
+                                <li>No strip optimization (skipped).</li>
+                            </ul>
+                        </div>
+
+                        <div class="card-tags">
+                            <span class="tag">Sort by X</span>
+                            <span class="tag">Divide Region</span>
+                            <span class="tag">Solve Halves</span>
+                        </div>
+
+                        <button id="btnStartIntermediate" class="btn btn-practice">Start Intermediate &rarr;</button>
+                    </article>
+
+                    <!-- Level 3 -->
+                    <article class="practice-card card-advanced">
+                        <div class="card-top">
+                            <span class="level-badge badge-advanced">ADVANCED</span>
+                            <span class="level-info">Level 3</span>
+                        </div>
+                        <h3>The Strip Region</h3>
+                        <p class="card-desc">A closer pair might exist across the dividing line within a vertical strip
+                            of
+                            width <span class="math-eq">2d</span>.</p>
+
+                        <div class="practice-task-box">
+                            <strong>Task:</strong>
+                            <ul style="margin: 0 0 0 15px; padding: 0;">
+                                <li>Define Strip based on min distance (<span class="math-eq">d</span>).</li>
+                                <li>Compare pairs inside the strip.</li>
+                                <li>Identify if a cross-border pair is &lt; <span class="math-eq">d</span>.</li>
+                            </ul>
+                        </div>
+
+                        <div class="card-tags">
+                            <span class="tag">Strip (2d)</span>
+                            <span class="tag">Merge</span>
+                        </div>
+
+                        <button class="btn btn-practice" id="btnStartAdvanced">Start Advanced &rarr;</button>
+                    </article>
+                </div>
+            </div>
+        </div>
+        <!-- ========== BEGINNER PRACTICE VIEW ========== -->
+        <div id="beginnerPracticeView" class="practice-area-view">
+            <!-- Header -->
+            <div class="bp-header">
+                <div class="bp-header-title">
+                    <h4>Closest Pair Practice Mode</h4>
+                    <h2>🟢 Beginner Level — Distance Fundamentals</h2>
+                </div>
+                <div class="bp-stats">
+                    <span id="bpComparisons" class="bp-stat-pill">0 comparisons</span>
+                    <span id="bpMistakes" class="bp-stat-pill mistake-pill">0 mistakes</span>
+                </div>
+                <button id="btnExitBeginner" class="btn btn-sm btn-success">&larr; Back</button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="bp-content">
+                <!-- Left Panel -->
+                <div class="bp-left-panel">
+                    <div class="bp-panel bp-queue-panel">
+                        <h4>Input Queue</h4>
+                        <div class="bp-queue-header">Point Queue</div>
+                        <div id="bpPointQueue" class="bp-queue-points">
+                            (2,3) (5,7) (9,4) (1,8) (6,2)
+                        </div>
+                        <div id="bpQueueProgress" class="bp-queue-progress">0 / 5 comparisons done</div>
+                    </div>
+
+                    <div class="bp-panel bp-task-panel">
+                        <h4>Task Panel</h4>
+                        <ul class="bp-steps">
+                            <li id="bpStep1" class="active-step">Step 1 &mdash; Select Two Points</li>
+                            <li id="bpStep2">Step 2 &mdash; Calculate Distance</li>
+                            <li id="bpStep3">Step 3 &mdash; Update Minimum Distance</li>
+                        </ul>
+                        <div class="bp-explanation">
+                            <h5>🟢 Brute Force Mode</h5>
+                            <p>Learn the basic idea of the Closest Pair problem. Compare every pair of points and track
+                                the
+                                smallest distance.</p>
+                            <p>No algorithm optimization yet. Focus only on understanding distance and comparison.</p>
+                        </div>
+                    </div>
+
+                    <div class="bp-panel bp-rules-panel">
+                        <h4>Algorithm Rules</h4>
+                        <ul class="bp-rules-list">
+                            <li class="rule-pass">&check; Compare all pairs</li>
+                            <li class="rule-pass">&check; Calculate Euclidean distance</li>
+                            <li class="rule-pass">&check; Track minimum value</li>
+                            <li class="rule-fail">&cross; No divide step yet</li>
+                            <li class="rule-fail">&cross; No strip optimization</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Center Panel (Viz) -->
+                <div class="bp-center-panel">
+                    <div class="bp-canvas-container">
+                        <canvas id="beginnerCanvas" width="800" height="500"></canvas>
+                    </div>
+                    <div class="bp-row-panels">
+                        <div class="bp-panel bp-legend-panel">
+                            <h4>Legend</h4>
+                            <ul class="bp-legend">
+                                <li><span class="legend-dot" style="background:#3b82f6;"></span> Blue &rarr; Point</li>
+                                <li><span class="legend-square" style="background:#f97316;"></span> Orange &rarr; Pair
+                                    being
+                                    checked</li>
+                                <li><span class="legend-square" style="background:#10b981;"></span> Green &rarr; Closest
+                                    pair so far</li>
+                            </ul>
+                        </div>
+                        <div class="bp-panel bp-hint-panel">
+                            <h4>&#128161; HINT</h4>
+                            <p>Compare every pair of points. The closest pair is the one with the smallest Euclidean
+                                distance.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel (Calc & Log) -->
+                <div class="bp-right-panel">
+                    <div class="bp-panel bp-distance-panel">
+                        <h4>Distance Panel</h4>
+                        <div class="bp-dist-label">Distance Formula</div>
+                        <div class="math-eq bp-math-big">d = &radic;((x<sub>2</sub> &minus; x<sub>1</sub>)<sup>2</sup> +
+                            (y<sub>2</sub> &minus; y<sub>1</sub>)<sup>2</sup>)</div>
+
+                        <div class="bp-dist-label" style="margin-top: 15px;">Current pair:</div>
+                        <div id="bpCurrentPair" class="bp-current-pair">
+                            Waiting for selection...
+                        </div>
+                        <div id="bpCurrentDist" class="bp-current-dist">
+                            Distance = -
+                        </div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <button id="bpBtnPrevPair" class="btn btn-secondary" style="flex: 1;"
+                                disabled>Previous</button>
+                            <button id="bpBtnAutoPlay" class="btn btn-accent" style="flex: 1;">Auto Play</button>
+                        </div>
+                        <button id="bpBtnNextPair" class="btn btn-primary"
+                            style="width: 100%; margin-top: 10px; display: none;">Check Next Pair</button>
+                    </div>
+
+                    <div class="bp-panel bp-log-panel">
+                        <h4>Action Log</h4>
+                        <div id="bpActionLog" class="bp-action-log">
+                            <div class="log-entry log-system">&#128640; Beginner session started (5 points)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== INTERMEDIATE PRACTICE VIEW ========== -->
+        <div id="intermediatePracticeView" class="practice-area-view">
+            <!-- Header -->
+            <div class="bp-header">
+                <div class="bp-header-title">
+                    <h4>Closest Pair Practice Mode</h4>
+                    <h2>🟡 Intermediate Level — Divide &amp; Conquer Structure</h2>
+                </div>
+                <div class="bp-stats">
+                    <span id="ipRecursion" class="bp-stat-pill">Recursion Level: 1</span>
+                    <span id="ipComparisons" class="bp-stat-pill">0 comparisons</span>
+                    <span id="ipMistakes" class="bp-stat-pill mistake-pill">0 mistakes</span>
+                </div>
+                <button id="btnExitIntermediate" class="btn btn-sm btn-success">&larr; Back</button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="bp-content">
+                <!-- Left Panel -->
+                <div class="bp-left-panel">
+                    <div class="bp-panel bp-queue-panel">
+                        <h4>Point Queue</h4>
+                        <div class="bp-queue-header">Point Queue</div>
+                        <div id="ipPointQueue" class="bp-queue-points"></div>
+                        <div id="ipQueueProgress" class="bp-queue-progress">0 / 7 processed</div>
+                    </div>
+
+                    <div class="bp-panel bp-task-panel">
+                        <h4>Task Panel</h4>
+                        <ul class="bp-steps">
+                            <li id="ipStep1" class="active-step">Step 1 &mdash; Sort Points by X-coordinate</li>
+                            <li id="ipStep2">Step 2 &mdash; Identify Median</li>
+                            <li id="ipStep3">Step 3 &mdash; Divide into Left and Right sets</li>
+                            <li id="ipStep4">Step 4 &mdash; Solve each subset</li>
+                        </ul>
+                        <div class="bp-explanation">
+                            <h5>🟡 Divide Step Focus</h5>
+                            <p>Instead of comparing all points, the algorithm divides the plane into two halves.</p>
+                            <p>Each half is solved independently, which reduces the number of comparisons.</p>
+                        </div>
+                    </div>
+
+                    <div class="bp-panel bp-rules-panel">
+                        <h4>Algorithm Rules</h4>
+                        <ul class="bp-rules-list">
+                            <li class="rule-pass">&check; Sort points by X</li>
+                            <li class="rule-pass">&check; Divide the plane into halves</li>
+                            <li class="rule-pass">&check; Recursively solve subsets</li>
+                            <li class="rule-fail">&cross; Strip optimization locked</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Center Panel (Viz) -->
+                <div class="bp-center-panel">
+                    <div class="bp-canvas-container">
+                        <canvas id="intermediateCanvas" width="800" height="500"></canvas>
+                    </div>
+                    <div class="bp-row-panels">
+                        <div class="bp-panel bp-legend-panel">
+                            <h4>Legend</h4>
+                            <ul class="bp-legend" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <li><span class="legend-dot" style="background:#3b82f6;"></span> Points</li>
+                                <li><span class="legend-square"
+                                        style="background:#3b82f6; width: 4px; height: 16px;"></span> Division Line</li>
+                                <li><span class="legend-square" style="background:#10b981;"></span> Region Minimum</li>
+                                <li><span class="legend-square" style="background:#1e293b;"></span> Active Region</li>
+                            </ul>
+                        </div>
+                        <div class="bp-panel bp-hint-panel">
+                            <h4>&#128161; HINT</h4>
+                            <p>The space is divided into Left and Right halves. The minimum distance (<span
+                                    class="math-eq">d</span>) from both halves is compared.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel (Calc & Log) -->
+                <div class="bp-right-panel">
+                    <div class="bp-panel bp-distance-panel">
+                        <h4>Recursion State</h4>
+                        <div class="bp-dist-label">Current Region:</div>
+                        <div id="ipCurrentRegion" class="bp-current-pair" style="font-size: 1em; margin-bottom: 20px;">
+                            Global (7 points)
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                            <div class="bp-metric-tile" style="text-align: center; padding: 10px; border-radius: 8px;">
+                                <div class="bp-dist-label" style="font-size: 0.7em;">Left Min</div>
+                                <div id="ipLeftMin" class="bp-metric-value" style="font-weight: bold;">-</div>
+                            </div>
+                            <div class="bp-metric-tile" style="text-align: center; padding: 10px; border-radius: 8px;">
+                                <div class="bp-dist-label" style="font-size: 0.7em;">Right Min</div>
+                                <div id="ipRightMin" class="bp-metric-value" style="font-weight: bold;">-</div>
+                            </div>
+                        </div>
+
+                        <div class="bp-dist-label" style="text-align: center;">Region Best (<span
+                                class="math-eq">d</span>):
+                        </div>
+                        <div id="ipCurrentDist" class="bp-current-dist" style="font-size: 1.8em; margin: 10px 0;">
+                            -
+                        </div>
+
+                        <button id="ipBtnNextStep" class="btn btn-primary" style="width: 100%; margin-top: 5px;">Next
+                            Step</button>
+                    </div>
+
+                    <div class="bp-panel bp-log-panel">
+                        <h4>Action Log</h4>
+                        <div id="ipActionLog" class="bp-action-log" style="height: 440px;">
+                            <div class="log-entry log-system">&#128640; Intermediate session initialized (7 points)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== ADVANCED PRACTICE VIEW ========== -->
+        <div id="advancedPracticeView" class="practice-area-view">
+            <!-- Header -->
+            <div class="bp-header">
+                <div class="bp-header-title">
+                    <h4>Closest Pair Practice Mode</h4>
+                    <h2>Advanced Level — Full Algorithm + Efficiency</h2>
+                </div>
+                <div class="bp-stats">
+                    <span id="apRecursion" class="bp-stat-pill">Recursion Depth: 2</span>
+                    <span id="apComparisons" class="bp-stat-pill">0 comparisons</span>
+                    <span id="apMistakes" class="bp-stat-pill mistake-pill">0 mistakes</span>
+                </div>
+                <button id="btnExitAdvanced" class="btn btn-sm btn-success">&larr; Back</button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="bp-content">
+                <!-- Left Panel -->
+                <div class="bp-left-panel">
+                    <div class="bp-panel bp-queue-panel">
+                        <h4>Point Queue</h4>
+                        <div class="bp-queue-header">Point Queue</div>
+                        <div id="apPointQueue" class="bp-queue-points"></div>
+                        <div id="apQueueProgress" class="bp-queue-progress">0 / 10 processed</div>
+                    </div>
+
+                    <div class="bp-panel bp-task-panel">
+                        <h4>Task Panel</h4>
+                        <ul class="bp-steps">
+                            <li id="apStep1" class="active-step">Step 1 — Divide Plane</li>
+                            <li id="apStep2">Step 2 — Solve Left Half</li>
+                            <li id="apStep3">Step 3 — Solve Right Half</li>
+                            <li id="apStep4">Step 4 — Build Strip</li>
+                            <li id="apStep5">Step 5 — Compare Strip Points</li>
+                        </ul>
+                        <div class="bp-explanation">
+                            <h5>🔵 Full Closest Pair Algorithm</h5>
+                            <p>After solving both halves, the algorithm checks a narrow strip around the division line.
+                            </p>
+                            <p>Only nearby points inside this strip need to be compared. This optimization keeps the
+                                algorithm efficient.</p>
+                        </div>
+                    </div>
+
+                    <div class="bp-panel bp-rules-panel">
+                        <h4>Algorithm Rules</h4>
+                        <ul class="bp-rules-list">
+                            <li class="rule-pass">&check; Find <span class="math-eq">d</span> = min(d<sub>left</sub>,
+                                d<sub>right</sub>)</li>
+                            <li class="rule-pass">&check; points in (mid_x &minus; d, mid_x + d)</li>
+                            <li class="rule-pass">&check; Sort strip points by Y</li>
+                            <li class="rule-pass">&check; Check next points if &Delta;y &lt; <span
+                                    class="math-eq">d</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Center Panel (Viz) -->
+                <div class="bp-center-panel">
+                    <div class="bp-canvas-container">
+                        <canvas id="advancedCanvas" width="800" height="500"></canvas>
+                    </div>
+                    <div class="bp-row-panels">
+                        <div class="bp-panel bp-legend-panel">
+                            <h4>Legend</h4>
+                            <ul class="bp-legend" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <li><span class="legend-dot" style="background:#3b82f6;"></span> Points</li>
+                                <li><span class="legend-square"
+                                        style="background:#3b82f6; width: 4px; height: 16px;"></span> Division Line</li>
+                                <li><span class="legend-square" style="background:rgba(239, 68, 68, 0.2);"></span> Strip
+                                    Region</li>
+                                <li><span class="legend-square" style="background:#f97316;"></span> Comparing</li>
+                                <li><span class="legend-square" style="background:#10b981;"></span> Closest Final Pair
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="bp-panel bp-hint-panel">
+                            <h4>&#128161; HINT</h4>
+                            <p>Inside the strip, each point needs to be compared with at most 6 nearby points.</p>
+                            <p>This ensures the algorithm runs in O(N log N) time.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel (Calc & Log) -->
+                <div class="bp-right-panel">
+                    <div class="bp-panel bp-distance-panel">
+                        <h4>Strip State</h4>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                            <div class="bp-metric-tile" style="text-align: center; padding: 10px; border-radius: 8px;">
+                                <div class="bp-dist-label" style="font-size: 0.7em;">Current <span
+                                        class="math-eq">d</span></div>
+                                <div id="apCurrentD" class="bp-metric-value" style="font-weight: bold;">-</div>
+                            </div>
+                            <div class="bp-metric-tile" style="text-align: center; padding: 10px; border-radius: 8px;">
+                                <div class="bp-dist-label" style="font-size: 0.7em;">Points in Strip</div>
+                                <div id="apStripPoints" class="bp-metric-value" style="font-weight: bold;">-</div>
+                            </div>
+                        </div>
+
+                        <div class="bp-dist-label" style="text-align: center;">Testing Pair:</div>
+                        <div id="apTestingPair" class="bp-current-pair" style="font-size: 1.1em; margin-bottom: 10px;">
+                            Waiting...
+                        </div>
+
+                        <div class="bp-dist-label" style="text-align: center;">Pair Distance:</div>
+                        <div id="apPairDist" class="bp-current-dist" style="font-size: 1.6em; margin: 5px 0 10px 0;">
+                            -
+                        </div>
+
+                        <button id="apBtnNextStep" class="btn btn-primary" style="width: 100%; margin-top: 5px;">Start
+                            Strip Merge</button>
+                    </div>
+
+                    <div class="bp-panel bp-log-panel">
+                        <h4>Action Log</h4>
+                        <div id="apActionLog" class="bp-action-log" style="height: 440px;">
+                            <div class="log-entry log-system">&#128640; Advanced session initialized (8 points)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- /main-container -->
+
+    <div id="paramsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Dynamic Parameters Analysis</h2>
+            <div class="params-grid">
+                <div class="param-card">
+                    <h4>Total Comparisons (D&C)</h4>
+                    <p id="pCompDC">-</p>
+                </div>
+                <div class="param-card">
+                    <h4>Total Comparisons (Brute Force)</h4>
+                    <p id="pCompBF">-</p>
+                </div>
+                <div class="param-card">
+                    <h4>Comparisons Saved</h4>
+                    <p id="pSaved">-</p>
+                </div>
+                <div class="param-card">
+                    <h4>Execution Time</h4>
+                    <p id="pExecTime">-</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <p>Calculated for current set of N points.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+
+</body>
+
+</html>
